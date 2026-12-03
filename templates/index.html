@@ -1,0 +1,510 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChurnGuard AI | Intelligence Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+<div class="app-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">C</div>
+            <div>
+                <h2>ChurnGuard<span>AI</span></h2>
+                <small>RETENTION INTELLIGENCE</small>
+            </div>
+        </div>
+
+        <div class="nav-label">WORKSPACE</div>
+        <nav>
+            <a href="#overview" class="nav-link active">▦ &nbsp; Overview</a>
+            <a href="#analytics" class="nav-link">◫ &nbsp; Analytics</a>
+            <a href="#prediction" class="nav-link">✧ &nbsp; Churn Prediction</a>
+            <a href="#retention" class="nav-link">♡ &nbsp; Retention Insights</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="status-dot"></div>
+            <span>ML Model Active</span>
+            <small>v1.0.0</small>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <div class="eyebrow">CUSTOMER INTELLIGENCE / OVERVIEW</div>
+                <h1>Dashboard Overview</h1>
+                <p>Monitor churn patterns and discover retention opportunities.</p>
+            </div>
+            <div class="top-right">
+                <span class="live-status">● Live Dashboard</span>
+                <div class="avatar">CG</div>
+            </div>
+        </header>
+
+        <!-- OVERVIEW -->
+        <section id="overview">
+            <div class="section-heading">
+                <div>
+                    <h2>Business Overview</h2>
+                    <p>Your customer base at a glance</p>
+                </div>
+                <span class="data-tag">IBM TELCO DATASET</span>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-top">
+                        <span>Total Customers</span>
+                        <span class="stat-icon purple">♙</span>
+                    </div>
+                    <h2>{{ "{:,}".format(total_customers) }}</h2>
+                    <small>Customers analyzed</small>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-top">
+                        <span>Churned Customers</span>
+                        <span class="stat-icon red">↗</span>
+                    </div>
+                    <h2>{{ "{:,}".format(churned) }}</h2>
+                    <small>Customers who left</small>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-top">
+                        <span>Retained Customers</span>
+                        <span class="stat-icon green">✓</span>
+                    </div>
+                    <h2>{{ "{:,}".format(retained) }}</h2>
+                    <small>Customers retained</small>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-top">
+                        <span>Overall Churn Rate</span>
+                        <span class="stat-icon orange">%</span>
+                    </div>
+                    <h2>{{ churn_rate }}%</h2>
+                    <small>Historical churn rate</small>
+                </div>
+            </div>
+        </section>
+
+        <!-- ANALYTICS -->
+        <section id="analytics">
+            <div class="section-heading">
+                <div>
+                    <h2>Churn Analytics</h2>
+                    <p>Understand customer behavior and contract patterns</p>
+                </div>
+            </div>
+
+            <div class="analytics-grid">
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Customer Distribution</h3>
+                            <p>Churned vs retained customers</p>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="churnChart"></canvas>
+                    </div>
+
+                    <div class="chart-legend">
+                        <span><i class="legend-dot purple-bg"></i> Retained</span>
+                        <span><i class="legend-dot red-bg"></i> Churned</span>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Churn by Contract</h3>
+                            <p>Historical churn percentage by contract type</p>
+                        </div>
+                    </div>
+
+                    <div class="contract-list">
+                        {% for contract, rate in contract_data.items() %}
+                        <div class="contract-item">
+                            <div class="contract-info">
+                                <span>{{ contract }}</span>
+                                <strong>{{ rate }}%</strong>
+                            </div>
+
+                            <div class="progress-track">
+                                <div class="progress-fill" data-width="{{ rate }}"></div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- PREDICTION -->
+        <section id="prediction">
+            <div class="section-heading">
+                <div>
+                    <h2>Customer Churn Prediction</h2>
+                    <p>Analyze an individual customer's likelihood of leaving</p>
+                </div>
+                <span class="model-tag">✧ LOGISTIC REGRESSION</span>
+            </div>
+
+            {% if error %}
+            <div class="alert-error">{{ error }}</div>
+            {% endif %}
+
+            <div class="prediction-layout">
+
+                <!-- CUSTOMER INPUT FORM -->
+                <form action="/predict" method="POST" class="prediction-form">
+
+                    <div class="form-section">
+                        <h3>01 &nbsp; Personal Information</h3>
+
+                        <div class="form-grid">
+                            <div class="field">
+                                <label>Gender</label>
+                                <select name="gender" required>
+                                    <option>Male</option>
+                                    <option>Female</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label>Senior Citizen</label>
+                                <select name="SeniorCitizen">
+                                    <option value="0">No</option>
+                                    <option value="1">Yes</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label>Has Partner?</label>
+                                <select name="Partner">
+                                    <option>Yes</option>
+                                    <option>No</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label>Has Dependents?</label>
+                                <select name="Dependents">
+                                    <option>Yes</option>
+                                    <option>No</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>02 &nbsp; Subscription Details</h3>
+
+                        <div class="form-grid">
+                            <div class="field">
+                                <label>Tenure (Months)</label>
+                                <input type="number" name="tenure" min="0" max="100" value="12" required>
+                            </div>
+
+                            <div class="field">
+                                <label>Contract Type</label>
+                                <select name="Contract">
+                                    <option>Month-to-month</option>
+                                    <option>One year</option>
+                                    <option>Two year</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label>Paperless Billing</label>
+                                <select name="PaperlessBilling">
+                                    <option>Yes</option>
+                                    <option>No</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label>Payment Method</label>
+                                <select name="PaymentMethod">
+                                    <option>Electronic check</option>
+                                    <option>Mailed check</option>
+                                    <option>Bank transfer (automatic)</option>
+                                    <option>Credit card (automatic)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>03 &nbsp; Services & Add-ons</h3>
+
+                        <div class="form-grid">
+                            <div class="field">
+                                <label>Phone Service</label>
+                                <select name="PhoneService">
+                                    <option>Yes</option>
+                                    <option>No</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label>Multiple Lines</label>
+                                <select name="MultipleLines">
+                                    <option>No</option>
+                                    <option>Yes</option>
+                                    <option>No phone service</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label>Internet Service</label>
+                                <select name="InternetService">
+                                    <option>DSL</option>
+                                    <option>Fiber optic</option>
+                                    <option>No</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label>Online Security</label>
+                                <select name="OnlineSecurity">
+                                    <option>No</option>
+                                    <option>Yes</option>
+                                    <option>No internet service</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label>Online Backup</label>
+                                <select name="OnlineBackup">
+                                    <option>No</option>
+                                    <option>Yes</option>
+                                    <option>No internet service</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label>Device Protection</label>
+                                <select name="DeviceProtection">
+                                    <option>No</option>
+                                    <option>Yes</option>
+                                    <option>No internet service</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label>Tech Support</label>
+                                <select name="TechSupport">
+                                    <option>No</option>
+                                    <option>Yes</option>
+                                    <option>No internet service</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label>Streaming TV</label>
+                                <select name="StreamingTV">
+                                    <option>No</option>
+                                    <option>Yes</option>
+                                    <option>No internet service</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label>Streaming Movies</label>
+                                <select name="StreamingMovies">
+                                    <option>No</option>
+                                    <option>Yes</option>
+                                    <option>No internet service</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>04 &nbsp; Billing Information</h3>
+
+                        <div class="form-grid">
+                            <div class="field">
+                                <label>Monthly Charges ($)</label>
+                                <input type="number" name="MonthlyCharges" min="0" step="0.01" value="70" required>
+                            </div>
+
+                            <div class="field">
+                                <label>Total Charges ($)</label>
+                                <input type="number" name="TotalCharges" min="0" step="0.01" value="840" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="predict-button">
+                        ✧ &nbsp; Analyze Customer Churn
+                    </button>
+
+                </form>
+
+                <!-- RESULT PANEL -->
+                <div class="result-column">
+
+                    {% if result %}
+
+                    <div class="result-card">
+
+                        <div class="result-heading">
+                            <span class="result-symbol">✧</span>
+                            <div>
+                                <h3>Prediction Result</h3>
+                                <p>ML model analysis completed</p>
+                            </div>
+                        </div>
+
+                        <div class="risk-display {{ result.risk_level|lower }}">
+                            <span>CHURN RISK LEVEL</span>
+                            <h2>{{ result.risk_level }}</h2>
+
+                            <div class="risk-meter">
+                                <div class="risk-fill" data-width="{{ result.probability }}"></div>
+                            </div>
+
+                            <strong>{{ result.probability }}%</strong>
+                            <small>Estimated probability of churn</small>
+                        </div>
+
+                        <div class="prediction-outcome">
+                            {% if result.prediction == 1 %}
+                            <span class="outcome-badge danger">Likely to Churn</span>
+                            <p>The model predicts this customer may leave.</p>
+                            {% else %}
+                            <span class="outcome-badge safe">Likely to Stay</span>
+                            <p>The model predicts this customer will stay.</p>
+                            {% endif %}
+                        </div>
+
+                        <div class="recommendations" id="retention">
+                            <h3>Retention Recommendations</h3>
+
+                            {% for recommendation in result.recommendations %}
+                            <div class="recommendation-item">
+                                <span>✦</span>
+                                <p>{{ recommendation }}</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                    </div>
+
+                    {% else %}
+
+                    <div class="empty-result">
+                        <div class="empty-icon">✧</div>
+                        <h3>Ready to Analyze</h3>
+
+                        <p>
+                            Enter customer details and run the ML model
+                            to discover their churn risk and personalized
+                            retention recommendations.
+                        </p>
+
+                        <div class="empty-features">
+                            <span>✓ &nbsp; AI-powered prediction</span>
+                            <span>✓ &nbsp; Risk classification</span>
+                            <span>✓ &nbsp; Retention insights</span>
+                        </div>
+                    </div>
+
+                    {% endif %}
+
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <span>ChurnGuard AI © 2026</span>
+            <span>Powered by Machine Learning · Logistic Regression</span>
+        </footer>
+
+    </main>
+</div>
+
+<!-- CHART DATA FROM FLASK -->
+<script id="churn-data" type="application/json">
+    {{ churn_distribution | tojson }}
+</script>
+
+<script>
+    // Read dashboard data safely from Flask
+    const churnData = JSON.parse(
+        document.getElementById("churn-data").textContent
+    );
+
+    // Render customer distribution chart
+    const chartCanvas = document.getElementById("churnChart");
+
+    if (chartCanvas) {
+        new Chart(chartCanvas, {
+            type: "doughnut",
+
+            data: {
+                labels: ["Retained", "Churned"],
+
+                datasets: [{
+                    data: [
+                        churnData.Retained,
+                        churnData.Churned
+                    ],
+
+                    backgroundColor: ["#7865ed", "#f16c85"],
+                    borderWidth: 0,
+                    hoverOffset: 8
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "72%",
+
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+    }
+
+    // Apply dynamic progress bar widths
+    document.querySelectorAll("[data-width]").forEach(element => {
+        element.style.width = element.dataset.width + "%";
+    });
+
+    // Sidebar active navigation
+    const links = document.querySelectorAll(".nav-link");
+
+    links.forEach(link => {
+        link.addEventListener("click", () => {
+            links.forEach(item => item.classList.remove("active"));
+            link.classList.add("active");
+        });
+    });
+</script>
+
+</body>
+</html>
